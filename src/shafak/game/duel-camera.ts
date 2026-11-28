@@ -11,6 +11,13 @@ export type DuelJumpState = {
   jumpUntilTick: number;
 };
 
+export type DuelCameraFollowState = {
+  anchorPlayer: DuelPoint | null;
+  anchorOpponent: DuelPoint | null;
+  cameraOffset: number;
+  heading: number;
+};
+
 export const DUEL_JUMP_HEIGHT = 1.12;
 export const DUEL_CAMERA_HEADING = Math.PI * 7 / 8;
 export const DUEL_CAMERA_REAR_SIDE_ANGLE = Math.PI * 2 / 5;
@@ -66,6 +73,45 @@ export function getDuelCameraFollowHeading(
     ? candidates[0]
     : candidates[1];
   return rearSideHeading + clampDuelCameraOffset(cameraOffset);
+}
+
+export function createDuelCameraFollowState(): DuelCameraFollowState {
+  return {
+    anchorPlayer: null,
+    anchorOpponent: null,
+    cameraOffset: DUEL_CAMERA_OFFSET,
+    heading: DUEL_CAMERA_HEADING,
+  };
+}
+
+export function updateDuelCameraFollowHeading(
+  state: DuelCameraFollowState,
+  player: DuelPoint | null,
+  opponent: DuelPoint | null,
+  cameraOffset = DUEL_CAMERA_OFFSET,
+) {
+  const offset = clampDuelCameraOffset(cameraOffset);
+  if (!player || !opponent) {
+    state.anchorPlayer = null;
+    state.anchorOpponent = null;
+    state.cameraOffset = offset;
+    state.heading = DUEL_CAMERA_HEADING + offset;
+    return state.heading;
+  }
+
+  if (!state.anchorPlayer || !state.anchorOpponent) {
+    state.anchorPlayer = { x: player.x, z: player.z };
+    state.anchorOpponent = { x: opponent.x, z: opponent.z };
+    state.cameraOffset = offset;
+    state.heading = getDuelCameraFollowHeading(state.anchorPlayer, state.anchorOpponent, offset);
+    return state.heading;
+  }
+
+  if (Math.abs(state.cameraOffset - offset) > 1e-5) {
+    state.cameraOffset = offset;
+    state.heading = getDuelCameraFollowHeading(state.anchorPlayer, state.anchorOpponent, offset);
+  }
+  return state.heading;
 }
 
 export function getDuelCameraFramingDistance(
@@ -125,9 +171,6 @@ export function getDuelCameraPose(
   jumpLift = 0,
   cameraHeading = DUEL_CAMERA_HEADING,
 ): DuelCameraPose {
-  const dx = opponent.x - player.x;
-  const dz = opponent.z - player.z;
-  const distance = Math.hypot(dx, dz);
   const heading = Number.isFinite(cameraHeading) ? cameraHeading : Math.PI;
   const forwardX = Math.sin(heading);
   const forwardZ = Math.cos(heading);
@@ -141,9 +184,9 @@ export function getDuelCameraPose(
 
   return {
     position: {
-      x: player.x + baseOffsetX,
+      x: centerX + baseOffsetX,
       y: 2.6 + jumpLift * 0.16,
-      z: player.z + baseOffsetZ,
+      z: centerZ + baseOffsetZ,
     },
     target: {
       x: centerX,

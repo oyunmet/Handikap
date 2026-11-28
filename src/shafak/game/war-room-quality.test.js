@@ -42,9 +42,9 @@ test("quality tiers reduce emissions, live particle cap, trail length, and DPR",
 });
 
 test("adaptive quality can lower touch-device DPR as well as desktop DPR", () => {
-  assert.equal(getWarRoomPixelRatio("high", 3, true), 1.5);
-  assert.equal(getWarRoomPixelRatio("balanced", 3, true), 1.5);
-  assert.equal(getWarRoomPixelRatio("low", 3, true), 1);
+  assert.equal(getWarRoomPixelRatio("high", 3, true), 2);
+  assert.equal(getWarRoomPixelRatio("balanced", 3, true), 1.75);
+  assert.equal(getWarRoomPixelRatio("low", 3, true), 1.25);
   assert.equal(getWarRoomPixelRatio("low", 3, false), 1);
   assert.equal(getWarRoomPixelRatio("high", 1.25, false), 1.25);
   assert.equal(getWarRoomPixelRatio("high", 3, false), 2);

@@ -3,6 +3,7 @@ import type { MutableRefObject } from "react";
 import type { WorldMotion } from "./movement";
 import WorldLighting from "./WorldLighting";
 import WorldScenery from "./WorldScenery";
+import { getWorldRenderPixelRatio } from "./graphics-quality";
 
 type RenderRef = MutableRefObject<((now: number) => void) | null>;
 type RendererFrame = {
@@ -108,9 +109,11 @@ export default function WorldRenderer(props: Props) {
     const sendResize = () => {
       const bounds = sceneryCanvas.getBoundingClientRect();
       const currentQuality = stateRef.current.quality;
-      const pixelRatio = Math.min(
+      const touchDevice = window.matchMedia("(pointer: coarse)").matches;
+      const pixelRatio = getWorldRenderPixelRatio(
+        currentQuality,
         window.devicePixelRatio || 1,
-        currentQuality === "high" ? .75 : currentQuality === "balanced" ? .6 : .45,
+        touchDevice,
       );
       activeWorker.postMessage({
         type: "resize",

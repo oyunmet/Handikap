@@ -194,21 +194,21 @@ const WAR_ROOM_QUALITY_PROFILES: Record<RenderQuality, WarRoomQualityProfile> = 
     maxActiveParticles: 28,
     slashTrailSegments: 4,
     pixelRatioCap: 1,
-    touchPixelRatioCap: 1,
+    touchPixelRatioCap: 1.25,
   },
   balanced: {
     particleMultiplier: 0.7,
     maxActiveParticles: 50,
     slashTrailSegments: 7,
     pixelRatioCap: 1.5,
-    touchPixelRatioCap: 1.5,
+    touchPixelRatioCap: 1.75,
   },
   high: {
     particleMultiplier: 1,
     maxActiveParticles: Math.min(WAR_ROOM_EFFECT_POOL_SIZE, WAR_ROOM_EFFECT_POOL_LIMIT),
     slashTrailSegments: WAR_ROOM_SLASH_TRAIL_SEGMENTS,
     pixelRatioCap: 2,
-    touchPixelRatioCap: 1.5,
+    touchPixelRatioCap: 2,
   },
 };
 

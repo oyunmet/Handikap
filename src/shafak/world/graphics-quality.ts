@@ -19,7 +19,7 @@ const TOUCH_PIXEL_RATIO_CAP: Record<RenderQuality, number> = {
   balanced: 1.75,
   high: 2,
 };
-const TOUCH_COMBAT_PIXEL_RATIO_CAP = 1.5;
+const TOUCH_COMBAT_PIXEL_RATIO_CAP = 2;
 
 export function normalizeGraphicsMode(value: unknown): GraphicsMode {
   if (value === "low" || value === "medium" || value === "high" || value === "auto") {
