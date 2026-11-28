@@ -57,7 +57,7 @@ export type WarRoomAdaptiveDprState = {
 };
 
 export const WAR_ROOM_ADAPTIVE_DPR_WINDOW_FRAMES = 30;
-export const WAR_ROOM_ADAPTIVE_DPR_SCALE_LEVELS = [1, 0.85, 0.7, 0.6] as const;
+export const WAR_ROOM_ADAPTIVE_DPR_SCALE_LEVELS = [1, 0.9, 0.8, 0.75] as const;
 export const WAR_ROOM_ADAPTIVE_DPR_CHANGE_COOLDOWN_MS = 1_000;
 export const WAR_ROOM_ADAPTIVE_DPR_EMERGENCY_FRAME_MS = 100;
 export const WAR_ROOM_ADAPTIVE_DPR_EMERGENCY_STREAK = 2;
@@ -174,7 +174,7 @@ export function sampleWarRoomAdaptiveDpr(
     return state.pixelRatio;
   }
 
-  const adaptiveFloor = Math.min(0.6, maximum * 0.75);
+  const adaptiveFloor = Math.min(0.75, maximum);
   state.pixelRatio = Math.round(
     Math.max(adaptiveFloor, Math.min(maximum, maximum * WAR_ROOM_ADAPTIVE_DPR_SCALE_LEVELS[state.levelIndex]!))
       * 100,

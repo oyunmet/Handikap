@@ -5,7 +5,6 @@ import {
   getWarRoomPixelRatio,
   getWarRoomViewportPixelRatio,
   sampleWarRoomAdaptiveDpr,
-  WAR_ROOM_ADAPTIVE_DPR_SCALE_LEVELS,
   type WarRoomAdaptiveDprState,
 } from "../game/war-room-quality";
 import type { RenderQuality } from "./graphics-quality";
@@ -38,11 +37,8 @@ export default function WarRoomAdaptiveDpr({
     touchDevice,
   );
   const landscapePixelRatioRef = useRef<number | null>(null);
-  const lastAdaptiveScale = WAR_ROOM_ADAPTIVE_DPR_SCALE_LEVELS[
-    WAR_ROOM_ADAPTIVE_DPR_SCALE_LEVELS.length - 1
-  ]!;
   const landscapePixelRatioBudget = landscapePixelRatioRef.current
-    ?? qualityPixelRatio * lastAdaptiveScale;
+    ?? qualityPixelRatio;
   const maxPixelRatio = Math.min(
     getWarRoomViewportPixelRatio(qualityPixelRatio, size.width, size.height),
     size.width < size.height

@@ -575,3 +575,24 @@
     min-height: 48px;
   }
 }
+
+@media (pointer: coarse) {
+  .war-room-ammo > small,
+  .war-room-ammo > span > small {
+    display: none;
+  }
+
+  .war-room-notice {
+    width: min(88vw, 360px);
+    max-height: 64px;
+    overflow: hidden;
+  }
+
+  .war-room-notice > span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -184,6 +184,7 @@ import {
 } from "../game/war-room-performance";
 import { pauseWarRoomInput } from "../game/war-room-input";
 import { disposeWarRoomSceneResources } from "../game/war-room-dispose";
+import { getWarRoomHandMountPose } from "../game/war-room-hand-mount";
 import type { RenderQuality } from "./graphics-quality";
 import WarRoomAdaptiveDpr from "./WarRoomAdaptiveDpr";
 import TimeOfDaySky from "./TimeOfDaySky";
@@ -289,48 +290,6 @@ export type WarRoomResourceStats = {
 };
 
 const WAR_ROOM_FIXED_CAMERA_PITCH = WAR_ROOM_CONFIG.camera.fixedPitch;
-
-type WarRoomHandMountPose = {
-  position: THREE.Vector3;
-  quaternion: THREE.Quaternion;
-  scale: THREE.Vector3;
-};
-
-function getWarRoomHandMountPose(
-  root: THREE.Group,
-  hand: THREE.Object3D,
-  mount: WarRoomWeaponMount,
-): WarRoomHandMountPose {
-  root.updateWorldMatrix(true, true);
-  hand.updateWorldMatrix(true, false);
-
-  const rootWorldRotation = root.getWorldQuaternion(new THREE.Quaternion());
-  const handWorldRotation = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const weaponWorldRotation = rootWorldRotation.multiply(
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(...mount.rotation)),
-  );
-  const quaternion = handWorldRotation.multiply(weaponWorldRotation);
-  const handScale = hand.getWorldScale(new THREE.Vector3());
-  const safeHandScale = [
-    Math.max(0.01, Math.abs(handScale.x)),
-    Math.max(0.01, Math.abs(handScale.y)),
-    Math.max(0.01, Math.abs(handScale.z)),
-  ] as const;
-
-  return {
-    position: new THREE.Vector3(
-      mount.position[0] / safeHandScale[0],
-      mount.position[1] / safeHandScale[1],
-      mount.position[2] / safeHandScale[2],
-    ),
-    quaternion,
-    scale: new THREE.Vector3(
-      mount.scale / safeHandScale[0],
-      mount.scale / safeHandScale[1],
-      mount.scale / safeHandScale[2],
-    ),
-  };
-}
 
 const WAR_ROOM_TRACER_POOL_SIZE = 24;
 const WAR_ROOM_PROJECTILE_POOL_SIZE = 12;
@@ -915,12 +874,12 @@ function WeaponModel({
       <group ref={muzzleAnchorRef} name="war-room-muzzle-anchor" position={muzzle}>
         <group ref={muzzleFlashRef} name="war-room-muzzle-flash" visible={false}>
           <mesh>
-            <planeGeometry args={[0.34, 0.34]} />
-            <meshBasicMaterial color="#ff8b32" transparent opacity={0.92} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+            <planeGeometry args={[0.38, 0.38]} />
+            <meshBasicMaterial color="#ff8b32" transparent opacity={0.92} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} />
           </mesh>
-          <mesh scale={[0.52, 0.52, 1]} rotation={[0, 0, Math.PI / 4]}>
+          <mesh scale={[0.62, 0.62, 1]} rotation={[0, Math.PI / 2, Math.PI / 4]}>
             <planeGeometry args={[0.34, 0.34]} />
-            <meshBasicMaterial color="#fff0a3" transparent opacity={0.96} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+            <meshBasicMaterial color="#fff0a3" transparent opacity={0.96} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} />
           </mesh>
         </group>
       </group>
@@ -1312,16 +1271,9 @@ function PlayerActor({
   const recoilRef = useRef<THREE.Group>(null);
   const modelRef = useRef<THREE.Group | null>(null);
   const animationStateRef = useRef<CharacterAnimationState>("idle");
-  const handMountPoseRef = useRef<{
-    hand: THREE.Object3D;
-    mount: WarRoomWeaponMount;
-    weaponId: WarRoomWeaponId;
-    pose: WarRoomHandMountPose;
-  } | null>(null);
   const reloadMagazineRef = useRef<THREE.Mesh>(null);
   const previousShotFeedbackRef = useRef(0);
   const shotgunPumpStartedAtRef = useRef(-1);
-  const handScaleScratch = useMemo(() => new THREE.Vector3(), []);
   const gripWorldScratch = useMemo(() => new THREE.Vector3(), []);
   const gripLocalScratch = useMemo(() => new THREE.Vector3(), []);
   const mount = weaponMountOverrides?.[weaponId] ?? WAR_ROOM_WEAPON_MOUNTS[weaponId];
@@ -1448,7 +1400,7 @@ function PlayerActor({
       "mixamorigSpine", "Spine", "Rig_Spine", "spine", "Torso",
     ].map((name) => modelRef.current?.getObjectByName(name)).find(Boolean);
     modelRef.current?.updateMatrixWorld(true);
-    const mountParent = hand ?? root;
+    const mountParent = root;
     const weaponMount = recoilRef.current;
     if (mountParent && weaponMount && weaponMount.parent !== mountParent) {
       weaponMount.parent?.remove(weaponMount);
@@ -1502,30 +1454,17 @@ function PlayerActor({
         ? Math.max(0, Math.min(1, (player.clockTime - player.chargeStartedAt) / 0.95))
         : 0;
       if (hand && root) {
-        let cachedPose = handMountPoseRef.current;
-        if (
-          !cachedPose
-          || cachedPose.hand !== hand
-          || cachedPose.mount !== mount
-          || cachedPose.weaponId !== weaponId
-        ) {
-          cachedPose = {
-            hand,
-            mount,
-            weaponId,
-            pose: getWarRoomHandMountPose(root, hand, mount),
-          };
-          handMountPoseRef.current = cachedPose;
-        }
-        weaponMount.position.copy(cachedPose.pose.position);
-        weaponMount.quaternion.copy(cachedPose.pose.quaternion);
-        weaponMount.scale.copy(cachedPose.pose.scale);
-        const handScale = hand.getWorldScale(handScaleScratch);
+        const pose = getWarRoomHandMountPose(
+          root,
+          hand,
+          mount,
+          [0.035, aiming ? 0.055 : 0, aiming ? -0.045 : 0],
+        );
+        weaponMount.position.copy(pose.position);
+        weaponMount.quaternion.copy(pose.quaternion);
+        weaponMount.scale.copy(pose.scale);
         const readabilityScale = melee ? 1.2 : 1.12;
         weaponMount.scale.multiplyScalar(readabilityScale);
-        weaponMount.position.x += 0.035 / Math.max(0.01, Math.abs(handScale.x));
-        weaponMount.position.y += (aiming ? 0.055 : 0) / Math.max(0.01, Math.abs(handScale.y));
-        weaponMount.position.z -= (aiming ? 0.045 : 0) / Math.max(0.01, Math.abs(handScale.z));
       } else {
         if (melee) {
           weaponMount.position.set(0.34, 1.1, -0.26);
@@ -1685,12 +1624,6 @@ function EnemyActor({
   const hitPulseRef = useRef<THREE.Mesh>(null);
   const modelRef = useRef<THREE.Group | null>(null);
   const weaponMountRef = useRef<THREE.Group>(null);
-  const handMountPoseRef = useRef<{
-    hand: THREE.Object3D;
-    mount: WarRoomWeaponMount;
-    weaponId: WarRoomWeaponId;
-    pose: WarRoomHandMountPose;
-  } | null>(null);
   const attackWarningRef = useRef<THREE.Group>(null);
   const muzzleAnchorRef = useRef<THREE.Group>(null);
   const muzzleFlashRef = useRef<THREE.Group>(null);
@@ -1769,30 +1702,16 @@ function EnemyActor({
     const weaponMount = weaponMountRef.current;
     const root = groupRef.current;
     if (hand && weaponMount && root) {
-      if (weaponMount.parent !== hand) {
+      if (weaponMount.parent !== root) {
         weaponMount.parent?.remove(weaponMount);
-        hand.add(weaponMount);
+        root.add(weaponMount);
       }
       weaponMount.visible = true;
       const mount = WAR_ROOM_WEAPON_MOUNTS[enemy.weaponId];
-      let cachedPose = handMountPoseRef.current;
-      if (
-        !cachedPose
-        || cachedPose.hand !== hand
-        || cachedPose.mount !== mount
-        || cachedPose.weaponId !== enemy.weaponId
-      ) {
-        cachedPose = {
-          hand,
-          mount,
-          weaponId: enemy.weaponId,
-          pose: getWarRoomHandMountPose(root, hand, mount),
-        };
-        handMountPoseRef.current = cachedPose;
-      }
-      weaponMount.position.copy(cachedPose.pose.position);
-      weaponMount.quaternion.copy(cachedPose.pose.quaternion);
-      weaponMount.scale.copy(cachedPose.pose.scale);
+      const pose = getWarRoomHandMountPose(root, hand, mount);
+      weaponMount.position.copy(pose.position);
+      weaponMount.quaternion.copy(pose.quaternion);
+      weaponMount.scale.copy(pose.scale);
     } else if (weaponMount) {
       weaponMount.visible = false;
     }
@@ -3138,7 +3057,7 @@ function WarRoomRuntimeScene({
       const scale = 0.8 + (Math.sin(seed) + 1) * 0.24;
       flash.scale.setScalar(scale);
       flash.rotation.z = Math.sin(seed * 1.3) * 0.65;
-      flash.userData.warRoomExpiresAt = now + 0.06;
+      flash.userData.warRoomExpiresAt = now + 0.12;
     }
     spawnMuzzleSmoke(muzzle, now);
     if (weaponId !== "longbow" && weaponId !== "crossbow") spawnCasing(muzzle, now, player.yaw);
@@ -3930,7 +3849,7 @@ function WarRoomRuntimeScene({
       const enemyFlash = enemyGroup?.getObjectByName("war-room-muzzle-flash") as THREE.Group | undefined;
       if (enemyFlash) {
         enemyFlash.visible = true;
-        enemyFlash.userData.warRoomExpiresAt = now + 0.08;
+        enemyFlash.userData.warRoomExpiresAt = now + 0.12;
         const flashScale = 0.78 + (Math.sin(now * 83 + enemy.x) + 1) * 0.18;
         enemyFlash.scale.setScalar(flashScale);
         enemyFlash.rotation.z = Math.sin(now * 29 + enemy.z) * 0.55;

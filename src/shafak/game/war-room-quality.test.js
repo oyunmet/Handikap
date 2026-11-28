@@ -161,16 +161,17 @@ test("adaptive War Room DPR lowers after sustained slow frames and recovers grad
   };
 
   assert.equal(recordWindow(24), 1);
-  assert.equal(recordWindow(24), 0.85);
-  assert.equal(recordWindow(24), 0.85);
-  assert.equal(recordWindow(24), 0.7);
-  assert.equal(recordWindow(10), 0.7);
-  assert.equal(recordWindow(10), 0.7);
-  assert.equal(recordWindow(10), 0.7);
-  assert.equal(recordWindow(10), 0.85);
-  assert.equal(recordWindow(10), 0.85);
-  assert.equal(recordWindow(10), 0.85);
-  assert.equal(recordWindow(10), 0.85);
+  assert.equal(recordWindow(24), 0.9);
+  assert.equal(recordWindow(24), 0.9);
+  assert.equal(recordWindow(24), 0.8);
+  assert.equal(recordWindow(24), 0.8);
+  assert.equal(recordWindow(10), 0.8);
+  assert.equal(recordWindow(10), 0.8);
+  assert.equal(recordWindow(10), 0.8);
+  assert.equal(recordWindow(10), 0.9);
+  assert.equal(recordWindow(10), 0.9);
+  assert.equal(recordWindow(10), 0.9);
+  assert.equal(recordWindow(10), 0.9);
   assert.equal(recordWindow(10), 1);
 });
 
@@ -178,13 +179,13 @@ test("adaptive DPR responds to consecutive severe stalls before the full sample 
   const state = createWarRoomAdaptiveDprState(1.5);
 
   assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 100, 100), 1.5);
-  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 100, 200), 1.27);
+  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 100, 200), 1.35);
   assert.equal(state.sampleCount, 0);
-  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 16, 216), 1.27);
+  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 16, 216), 1.35);
   assert.equal(state.emergencySlowFrameStreak, 0);
 
-  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 120, 1_200), 1.27);
-  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 120, 1_320), 1.05);
+  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 120, 1_200), 1.35);
+  assert.equal(sampleWarRoomAdaptiveDpr(state, 1.5, 120, 1_320), 1.2);
 });
 
 test("adaptive War Room DPR rejects invalid frame samples and respects its floor", () => {
@@ -196,8 +197,8 @@ test("adaptive War Room DPR rejects invalid frame samples and respects its floor
     nowMs += 24;
     sampleWarRoomAdaptiveDpr(state, 1, 24, nowMs);
   }
-  assert.equal(state.pixelRatio, 0.6);
-  assert.equal(sampleWarRoomAdaptiveDpr(state, 1, 0, nowMs), 0.6);
+  assert.equal(state.pixelRatio, 0.75);
+  assert.equal(sampleWarRoomAdaptiveDpr(state, 1, 0, nowMs), 0.75);
 });
 
 test("decal pool usage counts only occupied slots", () => {
